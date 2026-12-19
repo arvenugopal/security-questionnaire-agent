@@ -1,0 +1,28 @@
+[
+  {
+    "answer_id": "LIB-001",
+    "tenant_id": "tenant-acme",
+    "question_text": "Does the company perform background checks on new employees prior to employment?",
+    "answer": "Yes",
+    "explanation": "Acme FinTech conducts identity, employment history, and criminal background checks (where legally permitted) for all new hires prior to start date under the HR onboarding control referencing POL-INFOSEC Section 1.2.",
+    "doc_id": "POL-INFOSEC",
+    "section": "1.2",
+    "owner": "HR & Security Compliance",
+    "version": "2.4",
+    "review_date": "2026-06-15",
+    "allowed_roles": ["security_reviewer", "compliance_lead", "policy_admin"]
+  },
+  {
+    "answer_id": "LIB-002",
+    "tenant_id": "tenant-acme",
+    "question_text": "Are software code changes peer reviewed before merging to production?",
+    "answer": "Yes",
+    "explanation": "All production code changes require pull request peer review by at least one qualified engineer, passing CI unit tests, SAST, and dependency scans before merge under POL-INFOSEC Section 1.3.",
+    "doc_id": "POL-INFOSEC",
+    "section": "1.3",
+    "owner": "Platform Security",
+    "version": "2.4",
+    "review_date": "2026-06-15",
+    "allowed_roles": ["security_reviewer", "compliance_lead", "policy_admin"]
+  }
+]

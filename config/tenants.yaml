@@ -1,0 +1,11 @@
+tenants:
+  - tenant_id: tenant-acme
+    display_name: "Acme FinTech Pte Ltd (Synthetic)"
+    allowed_roles:
+      - security_reviewer
+      - compliance_lead
+      - policy_admin
+  - tenant_id: tenant-other
+    display_name: "OtherCorp Holdings (Isolation Test Tenant)"
+    allowed_roles:
+      - security_reviewer

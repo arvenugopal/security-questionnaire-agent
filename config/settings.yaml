@@ -1,0 +1,24 @@
+rag:
+  top_k: 4
+  min_similarity: 0.25
+  embedding_dim: 384
+  stale_policy_days: 365
+
+confidence:
+  review_threshold: 0.75
+  stale_penalty: 0.25
+  conflict_cap: 0.50
+  weights:
+    similarity: 0.45
+    citation_overlap: 0.30
+    freshness: 0.15
+    consensus: 0.10
+
+llm:
+  default_mode: mock
+  bedrock_region: ap-southeast-1
+  bedrock_model_id: anthropic.claude-3-5-sonnet-20241022-v2:0
+  bedrock_guardrail_id: ""
+  bedrock_guardrail_version: "DRAFT"
+
+reference_date: "2026-12-19"
