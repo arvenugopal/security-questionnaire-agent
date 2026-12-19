@@ -130,6 +130,16 @@ python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/sqa run --input data/questionnaires/sig_lite_sample.xlsx --out-dir ./exports
 ```
 
+### Option C: Local Python API + Streamlit UI (No Docker Required)
+
+```bash
+# Terminal 1 — FastAPI backend (SQLite + LocalVectorStore, mock LLM)
+.venv/bin/uvicorn sqa.api.app:app --port 8000
+
+# Terminal 2 — Streamlit Reviewer Workbench (http://localhost:8501)
+.venv/bin/streamlit run src/sqa/ui/app.py
+```
+
 ---
 
 ## Quality Gates & 50-Question Evaluation Suite
