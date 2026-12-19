@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: sqa
+      POSTGRES_USER: sqa_demo
+      POSTGRES_PASSWORD: sqa_demo_local_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sqa_demo -d sqa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      SQA_LLM_MODE: mock
+      SQA_VECTOR_BACKEND: pgvector
+      SQA_DATABASE_URL: postgresql+psycopg://sqa_demo:sqa_demo_local_only@postgres:5432/sqa
+      SQA_EXPORTS_DIR: /app/exports
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - exports:/app/exports
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    environment:
+      SQA_API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  exports:
