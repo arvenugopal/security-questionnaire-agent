@@ -136,13 +136,13 @@ resource "aws_rds_cluster" "pgvector" {
 }
 
 resource "aws_rds_cluster_instance" "pgvector_writer" {
-  identifier                   = "sqa-${var.environment}-aurora-writer"
-  cluster_identifier           = aws_rds_cluster.pgvector.id
-  instance_class               = "db.serverless"
-  engine                       = aws_rds_cluster.pgvector.engine
-  engine_version               = aws_rds_cluster.pgvector.engine_version
-  auto_minor_version_upgrade   = true
-  performance_insights_enabled = true
+  identifier                      = "sqa-${var.environment}-aurora-writer"
+  cluster_identifier              = aws_rds_cluster.pgvector.id
+  instance_class                  = "db.serverless"
+  engine                          = aws_rds_cluster.pgvector.engine
+  engine_version                  = aws_rds_cluster.pgvector.engine_version
+  auto_minor_version_upgrade      = true
+  performance_insights_enabled    = true
   performance_insights_kms_key_id = aws_kms_key.sqa.arn
-  publicly_accessible          = false
+  publicly_accessible             = false
 }
