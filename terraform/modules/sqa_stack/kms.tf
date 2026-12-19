@@ -42,12 +42,13 @@ data "aws_iam_policy_document" "kms_policy" {
     effect = "Allow"
     principals {
       type        = "Service"
-      identifiers = ["cloudtrail.amazonaws.com"]
+      identifiers = ["cloudtrail.amazonaws.com", "sns.amazonaws.com"]
     }
     actions = [
       "kms:GenerateDataKey*",
       "kms:DescribeKey",
       "kms:Decrypt",
+      "kms:Encrypt",
     ]
     resources = ["*"]
     condition {

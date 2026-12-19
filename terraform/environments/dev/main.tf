@@ -23,8 +23,8 @@ module "sqa" {
   ui_image_uri        = "111122223333.dkr.ecr.ap-southeast-1.amazonaws.com/sqa-ui:dev"
   aurora_min_capacity = 0.5
   aurora_max_capacity = 2.0
-  deletion_protection = false
-  log_retention_days  = 90
+  deletion_protection = true
+  log_retention_days  = 365
 }
 
 output "artifacts_bucket_name" {

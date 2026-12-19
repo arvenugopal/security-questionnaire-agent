@@ -17,6 +17,8 @@ resource "aws_cloudwatch_log_group" "cloudtrail" {
 }
 
 resource "aws_s3_bucket" "cloudtrail" {
+  # checkov:skip=CKV_AWS_144:Single-region ap-southeast-1 reference blueprint; cross-region replication omitted
+  # checkov:skip=CKV2_AWS_62:CloudTrail streams directly to CloudWatch Logs and SNS; S3 object notifications omitted
   bucket        = "sqa-${var.environment}-cloudtrail-${data.aws_caller_identity.current.account_id}"
   force_destroy = var.environment == "dev"
 }
@@ -52,6 +54,21 @@ resource "aws_s3_bucket_logging" "cloudtrail" {
   target_prefix = "cloudtrail/"
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "cloudtrail" {
+  bucket = aws_s3_bucket.cloudtrail.id
+  rule {
+    id     = "archive-cloudtrail-logs"
+    status = "Enabled"
+    transition {
+      days          = 90
+      storage_class = "GLACIER_IR"
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
 data "aws_iam_policy_document" "cloudtrail_bucket_policy" {
   statement {
     sid    = "AWSCloudTrailAclCheck"
@@ -84,6 +101,34 @@ data "aws_iam_policy_document" "cloudtrail_bucket_policy" {
 resource "aws_s3_bucket_policy" "cloudtrail" {
   bucket = aws_s3_bucket.cloudtrail.id
   policy = data.aws_iam_policy_document.cloudtrail_bucket_policy.json
+}
+
+resource "aws_sns_topic" "cloudtrail_alerts" {
+  name              = "sqa-${var.environment}-cloudtrail-alerts"
+  kms_master_key_id = aws_kms_key.sqa.arn
+}
+
+data "aws_iam_policy_document" "cloudtrail_sns_policy" {
+  statement {
+    sid    = "AllowCloudTrailPublish"
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["cloudtrail.amazonaws.com"]
+    }
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.cloudtrail_alerts.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "cloudtrail_alerts" {
+  arn    = aws_sns_topic.cloudtrail_alerts.arn
+  policy = data.aws_iam_policy_document.cloudtrail_sns_policy.json
 }
 
 data "aws_iam_policy_document" "cloudtrail_cw_assume" {
@@ -122,6 +167,7 @@ resource "aws_iam_role_policy" "cloudtrail_cw" {
 resource "aws_cloudtrail" "audit" {
   name                          = "sqa-${var.environment}-trail"
   s3_bucket_name                = aws_s3_bucket.cloudtrail.id
+  sns_topic_name                = aws_sns_topic.cloudtrail_alerts.name
   include_global_service_events = true
   is_multi_region_trail         = true
   enable_log_file_validation    = true
@@ -129,5 +175,5 @@ resource "aws_cloudtrail" "audit" {
   cloud_watch_logs_group_arn    = "${aws_cloudwatch_log_group.cloudtrail.arn}:*"
   cloud_watch_logs_role_arn     = aws_iam_role.cloudtrail_cw.arn
 
-  depends_on = [aws_s3_bucket_policy.cloudtrail]
+  depends_on = [aws_s3_bucket_policy.cloudtrail, aws_sns_topic_policy.cloudtrail_alerts]
 }

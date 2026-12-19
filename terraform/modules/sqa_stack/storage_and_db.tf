@@ -1,4 +1,6 @@
 resource "aws_s3_bucket" "access_logs" {
+  # checkov:skip=CKV_AWS_144:Single-region ap-southeast-1 reference blueprint; cross-region replication omitted
+  # checkov:skip=CKV2_AWS_62:Server access log sink bucket does not trigger recursive event notifications
   bucket        = "sqa-${var.environment}-access-logs-${data.aws_caller_identity.current.account_id}"
   force_destroy = var.environment == "dev"
 }
@@ -28,7 +30,23 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "access_logs" {
   }
 }
 
+resource "aws_s3_bucket_lifecycle_configuration" "access_logs" {
+  bucket = aws_s3_bucket.access_logs.id
+  rule {
+    id     = "archive-access-logs"
+    status = "Enabled"
+    transition {
+      days          = 90
+      storage_class = "GLACIER_IR"
+    }
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
 resource "aws_s3_bucket" "artifacts" {
+  # checkov:skip=CKV_AWS_144:Single-region ap-southeast-1 reference blueprint; cross-region replication omitted
   # checkov:skip=CKV2_AWS_62:Event notifications are attached when async ingestion Lambda is wired
   bucket        = "sqa-${var.environment}-artifacts-${data.aws_caller_identity.current.account_id}"
   force_destroy = var.environment == "dev"
@@ -99,10 +117,21 @@ resource "aws_rds_cluster_parameter_group" "pgvector" {
     name  = "rds.force_ssl"
     value = "1"
   }
+
+  parameter {
+    name  = "log_statement"
+    value = "ddl"
+  }
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "1000"
+  }
 }
 
 resource "aws_rds_cluster" "pgvector" {
   # checkov:skip=CKV2_AWS_8:AWS Backup vault plan is managed at account/landing-zone layer
+  # checkov:skip=CKV2_AWS_27:DDL and slow-query logging enabled without dumping query payloads containing PII
   cluster_identifier                  = "sqa-${var.environment}-aurora"
   engine                              = "aurora-postgresql"
   engine_mode                         = "provisioned"
@@ -135,6 +164,27 @@ resource "aws_rds_cluster" "pgvector" {
   }
 }
 
+data "aws_iam_policy_document" "rds_monitoring_assume" {
+  statement {
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["monitoring.rds.amazonaws.com"]
+    }
+    actions = ["sts:AssumeRole"]
+  }
+}
+
+resource "aws_iam_role" "rds_monitoring" {
+  name               = "sqa-${var.environment}-rds-monitoring-role"
+  assume_role_policy = data.aws_iam_policy_document.rds_monitoring_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "rds_monitoring" {
+  role       = aws_iam_role.rds_monitoring.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
+}
+
 resource "aws_rds_cluster_instance" "pgvector_writer" {
   identifier                      = "sqa-${var.environment}-aurora-writer"
   cluster_identifier              = aws_rds_cluster.pgvector.id
@@ -142,6 +192,8 @@ resource "aws_rds_cluster_instance" "pgvector_writer" {
   engine                          = aws_rds_cluster.pgvector.engine
   engine_version                  = aws_rds_cluster.pgvector.engine_version
   auto_minor_version_upgrade      = true
+  monitoring_interval             = 60
+  monitoring_role_arn             = aws_iam_role.rds_monitoring.arn
   performance_insights_enabled    = true
   performance_insights_kms_key_id = aws_kms_key.sqa.arn
   publicly_accessible             = false

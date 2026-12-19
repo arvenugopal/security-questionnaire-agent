@@ -65,7 +65,7 @@ resource "aws_ecs_task_definition" "api" {
       name                   = "api"
       image                  = var.api_image_uri
       essential              = true
-      readonlyRootFilesystem = false
+      readonlyRootFilesystem = true
       portMappings = [
         {
           containerPort = 8000
@@ -103,9 +103,10 @@ resource "aws_ecs_task_definition" "ui" {
 
   container_definitions = jsonencode([
     {
-      name      = "ui"
-      image     = var.ui_image_uri
-      essential = true
+      name                   = "ui"
+      image                  = var.ui_image_uri
+      essential              = true
+      readonlyRootFilesystem = true
       portMappings = [
         {
           containerPort = 8501
